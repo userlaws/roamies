@@ -1,13 +1,15 @@
 // The status page. Three things are looked at from the visitor's own browser, each time the page is opened:
 // the friend server (a connection is opened and closed again), the downloads (GitHub is asked for the newest
 // release and its installer), and this website (it loaded). The thirty days of history are not measured here:
-// tools/status-check.mjs keeps that log (it asks the server's own /health, which a browser on another site can't
-// read, and which wakes the database, so it is not something for every visitor to ask), run on a timer by .github/workflows/status.yml.
+// tools/status-check.mjs keeps that log, run on a timer by .github/workflows/status.yml. The page also reads the
+// server's own /health (only this site may): it says "roamies ok" or "roamies trouble" and never which part, and the
+// server keeps its answer for five minutes, so visitors asking doesn't keep anything awake.
 // What we have to say ourselves (a notice, known problems, past incidents) is status.json, edited by hand.
 (() => {
 'use strict';
 
 const RELAY = 'wss://roamies.roamiesapp.workers.dev/';
+const HEALTH = 'https://roamies.roamiesapp.workers.dev/health';
 const INSTALLER = 'Roamies-Setup.exe';
 const LOG = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
   ? 'tools/sample-log.json'   // made by `node tools/status-check.mjs --sample`, for looking at the page before it is published
@@ -31,6 +33,14 @@ function askRelay() {
     ws.onerror = () => end(false);
     ws.onclose = () => end(false);
   });
+}
+// The server's own check: true (all of it answering), false (some part isn't), null (it couldn't be asked).
+async function askHealth() {
+  try {
+    const r = await fetch(HEALTH, { cache: 'no-store', signal: AbortSignal.timeout(9000) });
+    const body = await r.text();
+    return /^roamies ok/.test(body) ? true : /^roamies trouble/.test(body) ? false : null;
+  } catch (err) { return null; }
 }
 // The downloads: the newest release, and whether the installer is attached to it. null when GitHub would not say
 // (it limits how often one address may ask), which is not the same as the download being gone.
@@ -109,6 +119,7 @@ function row(id, state, value, sub) {
   if (sub != null) li.querySelector('small').textContent = sub;
 }
 const RELAY_SUB = 'Friends and who is online, visits, hangouts, other players in the town, Discord sign-in, top scores, feedback.';
+const PART_SUB = 'Friends can still meet. Signing in, feedback, gifts and top scores may not work for a while.';
 function mood(state, title, lede, says) {
   $('headline').textContent = title; $('lede').textContent = lede;
   const pet = $('pet'), stage = $('stage');
@@ -126,13 +137,16 @@ async function look() {
   $('again').disabled = true;
   row('rowRelay', 'wait', 'looking…', RELAY_SUB); row('rowGet', 'wait', 'looking…');
   mood('wait', 'Having a look…', 'Asking the friend server and the downloads how they are.', '');
-  const [relay, get, log, notes] = await Promise.all([askRelay(), askDownloads(), getJson(LOG), getJson('status.json')]);
+  const [relay, get, log, notes, health] = await Promise.all([askRelay(), askDownloads(), getJson(LOG), getJson('status.json'), askHealth()]);
   lastLogged = drawDays(log); notice = drawNotes(notes);
 
   // When this browser can't get through, the log says whether it is the server or just the way from here.
   const fresh = lastLogged && Date.now() / 1000 - lastLogged[0] < 50 * 60;
   const onlyHere = !relay.ok && fresh && lastLogged[1] === 1;
-  if (relay.ok) row('rowRelay', 'ok', `answering · ${relay.ms} ms`, RELAY_SUB);
+  // The line opens but the server's own check says part of it is in trouble: up, but not all of it works.
+  const partly = relay.ok && health === false;
+  if (partly) row('rowRelay', 'some', 'partly working', PART_SUB);
+  else if (relay.ok) row('rowRelay', 'ok', `answering · ${relay.ms} ms`, RELAY_SUB);
   else if (onlyHere) row('rowRelay', 'some', 'no answer from here', `Our own check got through ${ago(Date.now() / 1000 - lastLogged[0])}, so this may be your connection, a VPN or a firewall.`);
   else row('rowRelay', 'bad', 'not answering', RELAY_SUB);
 
@@ -143,6 +157,7 @@ async function look() {
   const down = !relay.ok && !onlyHere, getDown = get && !get.ok;
   if (notice && notice.level === 'down') mood('bad', notice.title, notice.body || 'We are on it.', 'on it!');
   else if (down) mood('bad', "The friend server isn't answering.", 'Friends, visits and the town with other players wait until it is back. Your pet itself is fine: it lives on your computer.', 'uh oh');
+  else if (partly) mood('some', "Some things aren't working right now.", 'Friends can still see each other and visit. Signing in, sending feedback, gifts and top scores may fail for a while. Your pet and everything it has are safe on your computer. We are on it.', 'hmm...');
   else if (getDown) mood('bad', 'Downloads are having trouble.', 'The newest installer is missing. The copy you already have keeps working.', 'hmm');
   else if (onlyHere) mood('some', "Can't reach the friend server from here.", 'Our own check got through a little while ago, so it is probably the way from your computer: a VPN, a firewall, or the network you are on.', 'hmm...');
   else mood('ok', 'All good.', `The friend server answered in ${relay.ms} ms` + (get ? `, and ${get.tag} is ready to download.` : '.'), 'all good!');

@@ -25,7 +25,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const within = (ms) => AbortSignal.timeout(ms);
 
 // The friend server is up when its own check says so and it accepts a connection, as the app needs it to.
-// Its check is GET /health: 200 "roamies ok: database and relay answering", or 503 naming what isn't. This is the
+// Its check is GET /health: 200 "roamies ok", or 503 "roamies trouble" (which part is only told to the owner). This is the
 // same address and keyword the Uptime Kuma monitor uses. A server from before that check answers 404 there, and
 // is asked for the plain line at "/" instead, which only shows the Worker is running.
 async function relayOnce() {
