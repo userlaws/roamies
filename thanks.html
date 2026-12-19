@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roamies: thank you</title>
+<meta name="description" content="Where Stripe's checkout sends you back after buying picks in Roamies.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#221b2e">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<style>
+/* The night desktop of the fine print, with one window on it: the note you come back to from the checkout. */
+body { background: var(--night); color: var(--moonlit);
+  background-image:
+    radial-gradient(var(--moonlit) 0 2px, transparent 2px), radial-gradient(#b08bff 0 2px, transparent 2px), radial-gradient(#6ec1ff 0 2px, transparent 2px),
+    linear-gradient(#17131f, #221b2e 70%, #2d2440);
+  background-size: 388px 332px, 524px 468px, 692px 596px, 100% 100%;
+  background-position: 40px 60px, 210px 190px, 420px 30px, 0 0;
+  background-attachment: fixed; image-rendering: pixelated; }
+.fine-desk { max-width: 860px; margin: 0 auto; padding: 72px 20px 140px; }
+.fine-desk h1.sky-type { font-size: clamp(40px, 6.4vw, 84px); }
+.fine-desk .caption { margin-bottom: 56px; }
+.fine-desk .win { margin-bottom: 52px; max-width: 640px; }
+.fine-desk .win-bar { cursor: default; }
+.fine-desk ul { margin: 0 0 12px; padding: 0; list-style: none; }
+.fine-desk li { position: relative; margin: 0 0 9px; padding-left: 22px; }
+.fine-desk li::before { content: ""; position: absolute; left: 2px; top: .52em; width: 8px; height: 8px; background: var(--bar); box-shadow: 0 0 0 2px var(--ink); }
+.fine-desk a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.reader { position: absolute; right: 28px; bottom: 100%; width: 96px; height: auto; margin-bottom: 4px; pointer-events: none; }
+.taskbar .tb-apps a span { display: inline; }
+.taskbar .tb-apps a { color: var(--moonlit); }
+[hidden] { display: none !important; }
+@media (max-width: 560px) { .reader { width: 64px; right: 16px; } .fine-desk { padding-top: 48px; } }
+</style>
+</head>
+<body>
+
+<main class="fine-desk">
+  <section id="paid">
+    <p class="stamp"><span>thanks.txt</span></p>
+    <h1 class="sky-type">Thank you!</h1>
+    <p class="caption">You're helping keep the friend server running, and that keeps every pet's friends, visits and town going.</p>
+    <article class="win" style="--bar: var(--sun)">
+      <canvas class="reader" id="reader" width="16" height="23" aria-hidden="true"></canvas>
+      <header class="win-bar"><b>your picks</b></header>
+      <div class="win-body">
+        <h2 class="win-h">On their way</h2>
+        <ul>
+          <li>Go back to Roamies: the lantern at the top of the window shows your picks within a minute.</li>
+          <li>Open the Store, click anything you'd like, and press <b>Use a pick</b>.</li>
+          <li>Bought them for a friend? They're on their friend code now, and you both have the supporter flame.</li>
+          <li>Nothing after a few minutes? Make sure Roamies is open and your computer is online, then send us a note from the speech bubble.</li>
+        </ul>
+        <p class="fine">Your receipt comes by email. Refunds and the rest are on <a href="terms.html">terms.txt</a>.</p>
+      </div>
+    </article>
+  </section>
+
+  <section id="unpaid" hidden>
+    <p class="stamp"><span>thanks.txt</span></p>
+    <h1 class="sky-type">No payment was taken.</h1>
+    <p class="caption">The checkout was closed before paying, so nothing was charged. The lantern in Roamies will be there whenever you like.</p>
+  </section>
+</main>
+
+<nav class="taskbar" aria-label="Back">
+  <a class="tb-start" href="./" aria-label="Roamies, back to the desktop"><canvas id="brandFace" width="16" height="14"></canvas><b>Roamies</b></a>
+  <div class="tb-apps"><a href="./"><span>Back to the desktop</span></a><a href="terms.html"><span>terms.txt</span></a></div>
+</nav>
+
+<script src="js/sprites.js"></script>
+<script>
+(() => {
+  // Stripe sends the browser here with ?paid=1 after paying and ?paid=0 when the checkout was left.
+  if (new URLSearchParams(location.search).get('paid') === '0') {
+    document.getElementById('paid').hidden = true;
+    document.getElementById('unpaid').hidden = false;
+  }
+  const pet = sprite({ char: 'cat', skin: 'classic', hat: 'party', face: '' }, 'base');
+  const reader = document.getElementById('reader');
+  reader.width = pet.width; reader.height = pet.height;
+  reader.getContext('2d').drawImage(pet, 0, 0);
+  const face = document.getElementById('brandFace'), plain = sprite({ char: 'cat', skin: 'classic', hat: '', face: '' }, 'base');
+  face.getContext('2d').drawImage(plain, 0, plain.height - 14, 16, 14, 0, 0, 16, 14);
+})();
+</script>
+</body>
+</html>

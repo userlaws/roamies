@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roamies: picks, payments and refunds</title>
+<meta name="description" content="What four picks for $4.99 buy in Roamies, who takes the payment, and how to get your money back.">
+<link rel="canonical" href="https://userlaws.github.io/roamies/terms.html">
+<meta name="theme-color" content="#221b2e">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<style>
+/* The same night desktop as privacy.txt: this is its sibling, the fine print about money. */
+body { background: var(--night); color: var(--moonlit);
+  background-image:
+    radial-gradient(var(--moonlit) 0 2px, transparent 2px), radial-gradient(#b08bff 0 2px, transparent 2px), radial-gradient(#6ec1ff 0 2px, transparent 2px),
+    linear-gradient(#17131f, #221b2e 70%, #2d2440);
+  background-size: 388px 332px, 524px 468px, 692px 596px, 100% 100%;
+  background-position: 40px 60px, 210px 190px, 420px 30px, 0 0;
+  background-attachment: fixed; image-rendering: pixelated; }
+.fine-desk { max-width: 860px; margin: 0 auto; padding: 72px 20px 140px; }
+.fine-desk h1.sky-type { font-size: clamp(40px, 6.4vw, 84px); }
+.fine-desk .caption { margin-bottom: 56px; }
+.fine-desk .win { margin-bottom: 52px; max-width: 640px; }
+.fine-desk .win:nth-of-type(even) { margin-left: auto; }
+.fine-desk .win:nth-of-type(3n) { max-width: 700px; }
+.fine-desk .win-bar { cursor: default; }
+.fine-desk ul { margin: 0 0 12px; padding: 0; list-style: none; }
+.fine-desk li { position: relative; margin: 0 0 9px; padding-left: 22px; }
+.fine-desk li::before { content: ""; position: absolute; left: 2px; top: .52em; width: 8px; height: 8px; background: var(--bar); box-shadow: 0 0 0 2px var(--ink); }
+.fine-desk .term li::before { box-shadow: 0 0 0 2px var(--night); }
+.fine-desk a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.fine-desk code { padding: 1px 6px 2px; background: var(--paper-2); font: 600 15px/1 var(--f-pixel); }
+.fine-desk .term code { background: var(--raised); }
+.reader { position: absolute; right: 28px; bottom: 100%; width: 96px; height: auto; margin-bottom: 4px; pointer-events: none; }
+.taskbar .tb-apps a span { display: inline; }
+.taskbar .tb-apps a { color: var(--moonlit); }
+@media (max-width: 620px) {
+  .taskbar .tb-apps a[href="./"] { display: none; }
+  .taskbar .tb-apps { overflow-x: auto; }
+  .taskbar .tb-apps a, .taskbar .tb-apps a.tb-out { flex: 1 0 auto; padding: 2px 8px 7px; }
+  .taskbar .tb-apps span { font-size: 13px; white-space: nowrap; }
+}
+@media (max-width: 560px) { .reader { width: 64px; right: 16px; } .fine-desk { padding-top: 48px; } }
+</style>
+</head>
+<body>
+
+<main class="fine-desk">
+  <p class="stamp"><span>terms.txt · last changed 19 December 2026</span></p>
+  <h1 class="sky-type">Picks, payments and refunds.</h1>
+  <p class="caption">Roamies is free, and everything in it can be earned by using it. There is one thing you can pay for, if you'd like to help keep the friend server running. This page says what it is and what happens if you change your mind.</p>
+
+  <article class="win" style="--bar: var(--sun)">
+    <canvas class="reader" id="reader" width="16" height="23" aria-hidden="true"></canvas>
+    <header class="win-bar"><b>what you can buy</b></header>
+    <div class="win-body">
+      <h2 class="win-h">Four picks for $4.99</h2>
+      <ul>
+        <li>The lantern at the top of the Roamies window sells <b>four picks</b>, once or as many times as you like. US dollars; tax, where it applies, is added at checkout.</li>
+        <li>A <b>pick</b> takes any one thing in the Store, even one you would otherwise have to earn with a goal. It can't take an exclusive, a character from another company, or something you already own.</li>
+        <li>Picks don't run out. Spend them when you like, from a thing's buy window in the Store.</li>
+        <li>You can <b>give four picks to a friend</b> instead. They choose their own four, and you both get the little supporter flame on your pet card.</li>
+        <li>What a pick takes is a look for your pet. Nothing you can buy helps you win anything, and coins, capsules and tokens are never sold.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="win" style="--bar: var(--sky)">
+    <header class="win-bar"><b>who takes the payment</b></header>
+    <div class="win-body">
+      <h2 class="win-h">Stripe, on its own page</h2>
+      <ul>
+        <li>Paying opens Stripe's checkout page in your browser. Roamies never sees or stores your card.</li>
+        <li>The sale is made through <b>Link</b>, Stripe's checkout, which is the seller for the payment and works out any sales tax or VAT. Your card statement shows <code>LINK.COM*</code> followed by our account's name.</li>
+        <li>Roamies is made by LAWS. Your receipt comes from Stripe by email.</li>
+        <li>Once Stripe says the payment went through, the friend server adds the picks to your friend code. They show on the lantern within a minute of Roamies being connected. They are kept on the server, so they come along if your pet moves to a new friend code.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="win" style="--bar: var(--mint)">
+    <header class="win-bar"><b>changing your mind</b></header>
+    <div class="win-body">
+      <h2 class="win-h">Refunds</h2>
+      <ul>
+        <li><b>Within 14 days</b> of buying, ask and we refund the whole $4.99, no questions asked.</li>
+        <li>A refund takes back the picks you haven't spent yet. Things you already picked and collected stay yours.</li>
+        <li>After 14 days, ask anyway: if something went wrong, we'll put it right.</li>
+        <li>If your picks never arrived, tell us first: it is usually a matter of opening Roamies while it is connected, and we can check on our side.</li>
+        <li>To ask, message <a href="https://x.com/roamiesapp">@roamiesapp</a> on X, or send a note from the speech bubble in the app. Include your friend code (on the Friends tab) or the email on your receipt.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="win term" style="--bar: var(--orange)">
+    <header class="win-bar"><b>the small print</b></header>
+    <div class="win-body">
+      <h2 class="win-h">Fair to both of us</h2>
+      <ul>
+        <li>Roamies may change what is in the Store. A thing you picked stays yours.</li>
+        <li>A pet that is banned for breaking the rules (a slur for a name, say) can lose the use of the friend server, picks included. We would refund picks not yet spent.</li>
+        <li>If Roamies ever stops, picks not yet spent will be refunded, and what you picked stays in your save on your computer.</li>
+        <li>What the friend server keeps about a purchase is on the <a href="privacy.html">privacy page</a>.</li>
+      </ul>
+      <p class="fine">If this page changes, the date at the top changes with it. A change never takes away a pick you already have.</p>
+    </div>
+  </article>
+</main>
+
+<nav class="taskbar" aria-label="Back">
+  <a class="tb-start" href="./" aria-label="Roamies, back to the desktop"><canvas id="brandFace" width="16" height="14"></canvas><b>Roamies</b></a>
+  <div class="tb-apps"><a href="./"><span>Back to the desktop</span></a><a href="info.html"><span>Info</span></a><a href="changelog.html"><span>What's new</span></a><a href="privacy.html"><span>privacy.txt</span></a><a class="on" href="terms.html"><span>terms.txt</span></a></div>
+</nav>
+
+<script src="js/sprites.js"></script>
+<script>
+// The pet from the app's own sprite sheet, reading on the first window, and its face on the taskbar.
+(() => {
+  const pet = sprite({ char: 'cat', skin: 'classic', hat: '', face: 'glasses' }, 'base');
+  const reader = document.getElementById('reader');
+  reader.width = pet.width; reader.height = pet.height;
+  reader.getContext('2d').drawImage(pet, 0, 0);
+  const face = document.getElementById('brandFace'), plain = sprite({ char: 'cat', skin: 'classic', hat: '', face: '' }, 'base');
+  face.getContext('2d').drawImage(plain, 0, plain.height - 14, 16, 14, 0, 0, 16, 14);
+})();
+</script>
+</body>
+</html>

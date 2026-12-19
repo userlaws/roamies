@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roamies: supporters</title>
+<meta name="description" content="The pets whose owners help keep the Roamies friend server running.">
+<link rel="canonical" href="https://userlaws.github.io/roamies/supporters.html">
+<meta name="theme-color" content="#221b2e">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<style>
+/* The night desktop of the fine print, with one window on it: the note you come back to from the checkout. */
+body { background: var(--night); color: var(--moonlit);
+  background-image:
+    radial-gradient(var(--moonlit) 0 2px, transparent 2px), radial-gradient(#b08bff 0 2px, transparent 2px), radial-gradient(#6ec1ff 0 2px, transparent 2px),
+    linear-gradient(#17131f, #221b2e 70%, #2d2440);
+  background-size: 388px 332px, 524px 468px, 692px 596px, 100% 100%;
+  background-position: 40px 60px, 210px 190px, 420px 30px, 0 0;
+  background-attachment: fixed; image-rendering: pixelated; }
+.fine-desk { max-width: 860px; margin: 0 auto; padding: 72px 20px 140px; }
+.fine-desk h1.sky-type { font-size: clamp(40px, 6.4vw, 84px); }
+.fine-desk .caption { margin-bottom: 56px; }
+.fine-desk .win { margin-bottom: 52px; max-width: 640px; }
+.fine-desk .win-bar { cursor: default; }
+.fine-desk ul { margin: 0 0 12px; padding: 0; list-style: none; }
+.fine-desk li { position: relative; margin: 0 0 9px; padding-left: 22px; }
+.fine-desk li::before { content: ""; position: absolute; left: 2px; top: .52em; width: 8px; height: 8px; background: var(--bar); box-shadow: 0 0 0 2px var(--ink); }
+.fine-desk a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.reader { position: absolute; right: 28px; bottom: 100%; width: 96px; height: auto; margin-bottom: 4px; pointer-events: none; }
+.taskbar .tb-apps a span { display: inline; }
+.taskbar .tb-apps a { color: var(--moonlit); }
+[hidden] { display: none !important; }
+.names { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; }
+.names li { padding-left: 0 !important; font: 600 18px/1.3 var(--f-pixel); }
+.names li::before { display: none; }
+@media (max-width: 560px) { .reader { width: 64px; right: 16px; } .fine-desk { padding-top: 48px; } }
+</style>
+</head>
+<body>
+
+<main class="fine-desk">
+  <p class="stamp"><span>supporters.txt</span></p>
+  <h1 class="sky-type">Supporters.</h1>
+  <p class="caption">These pets' owners bought picks and asked to be on this list. Every one of them helps keep the friend server running, so every pet keeps its friends, visits and town.</p>
+  <article class="win" style="--bar: var(--sun)">
+    <canvas class="reader" id="reader" width="16" height="23" aria-hidden="true"></canvas>
+    <header class="win-bar"><b>thank you</b></header>
+    <div class="win-body">
+      <ul class="names" id="names"></ul>
+      <p id="none">Nobody yet. The first could be yours: the lantern at the top of the Roamies window, and the box under its button.</p>
+      <p class="fine">Newest first. A name leaves the list if its picks are refunded. How picks work: <a href="terms.html">terms.txt</a>.</p>
+    </div>
+  </article>
+</main>
+
+<nav class="taskbar" aria-label="Back">
+  <a class="tb-start" href="./" aria-label="Roamies, back to the desktop"><canvas id="brandFace" width="16" height="14"></canvas><b>Roamies</b></a>
+  <div class="tb-apps"><a href="./"><span>Back to the desktop</span></a><a class="on" href="supporters.html"><span>supporters.txt</span></a><a href="terms.html"><span>terms.txt</span></a></div>
+</nav>
+
+<script src="js/sprites.js"></script>
+<script>
+(() => {
+  const pet = sprite({ char: 'cat', skin: 'classic', hat: 'party', face: '' }, 'base');
+  const reader = document.getElementById('reader');
+  reader.width = pet.width; reader.height = pet.height;
+  reader.getContext('2d').drawImage(pet, 0, 0);
+  const face = document.getElementById('brandFace'), plain = sprite({ char: 'cat', skin: 'classic', hat: '', face: '' }, 'base');
+  face.getContext('2d').drawImage(plain, 0, plain.height - 14, 16, 14, 0, 0, 16, 14);
+  // The names come from the friend server, which keeps them (and reads them again at most every ten minutes).
+  const list = document.getElementById('names'), none = document.getElementById('none');
+  fetch('https://roamies.roamiesapp.workers.dev/supporters').then((r) => r.ok ? r.json() : null).then((d) => {
+    const names = (d && Array.isArray(d.names)) ? d.names : [];
+    none.hidden = names.length > 0;
+    for (const n of names) { const li = document.createElement('li'); li.textContent = n; list.appendChild(li); }
+  }).catch(() => { none.textContent = 'The list could not be loaded just now. Try again in a minute.'; });
+})();
+</script>
+</body>
+</html>

@@ -53,7 +53,7 @@ body { background: var(--night); color: var(--moonlit);
 <body>
 
 <main class="fine-desk">
-  <p class="stamp"><span>privacy.txt · last changed 24 November 2026</span></p>
+  <p class="stamp"><span>privacy.txt · last changed 19 December 2026</span></p>
   <h1 class="sky-type">The fine print, in plain words.</h1>
   <p class="caption">Roamies is a pet that lives on your desktop. Most of what it knows stays on your computer. This page says what doesn't, where it goes, and how to have it removed.</p>
 
@@ -152,6 +152,20 @@ body { background: var(--night); color: var(--moonlit);
     </div>
   </article>
 
+  <article class="win" style="--bar: var(--grape)">
+    <header class="win-bar"><b>buying picks</b></header>
+    <div class="win-body">
+      <h2 class="win-h">Only if you buy</h2>
+      <p>Picks are the one thing in Roamies sold for money (<a href="terms.html">terms.txt</a>). Paying happens on Stripe's own page in your browser; your card goes to Stripe and never to Roamies. When a payment goes through, the friend server keeps:</p>
+      <ul>
+        <li>your <b>friend code</b>, and the friend's if you bought for one, with how many picks it was and which things were picked with them.</li>
+        <li>Stripe's <b>reference</b> for the payment, when it was made, and whether it was refunded.</li>
+        <li>your <b>pet's name</b>, only if you ticked the box to be on the website's Supporters list.</li>
+      </ul>
+      <p class="fine">Stripe, and Link, the checkout it sells through, keep your email, the card and the receipt, under their own privacy policies. We can see the email and the country in Stripe's dashboard, and use them only to answer you about the payment.</p>
+    </div>
+  </article>
+
   <article class="win" style="--bar: var(--sun)">
     <header class="win-bar"><b>updates, and this website</b></header>
     <div class="win-body">
@@ -172,7 +186,8 @@ body { background: var(--night); color: var(--moonlit);
         <li>It does not sell or hand on anything about you.</li>
         <li>It does not show ads, in the app or here.</li>
         <li>It does not read your files, or what is inside your windows.</li>
-        <li>It takes no payment: coins are earned by using the app, and there is nothing to buy with money.</li>
+        <li>It never sells coins, capsules or anything that helps you win. Coins are earned by using the app; the one thing money buys is picks (<a href="terms.html">terms.txt</a>).</li>
+        <li>It never sees your card. Payments happen on Stripe's own page.</li>
       </ul>
     </div>
   </article>
@@ -192,7 +207,7 @@ body { background: var(--night); color: var(--moonlit);
 
 <nav class="taskbar" aria-label="Back">
   <a class="tb-start" href="./" aria-label="Roamies, back to the desktop"><canvas id="brandFace" width="16" height="14"></canvas><b>Roamies</b></a>
-  <div class="tb-apps"><a href="./"><span>Back to the desktop</span></a><a href="info.html"><span>Info</span></a><a href="changelog.html"><span>What's new</span></a><a href="status.html"><span>Status</span></a><a class="on" href="privacy.html"><span>privacy.txt</span></a></div>
+  <div class="tb-apps"><a href="./"><span>Back to the desktop</span></a><a href="info.html"><span>Info</span></a><a href="changelog.html"><span>What's new</span></a><a href="status.html"><span>Status</span></a><a class="on" href="privacy.html"><span>privacy.txt</span></a><a href="terms.html"><span>terms.txt</span></a></div>
 </nav>
 
 <script src="js/sprites.js"></script>
