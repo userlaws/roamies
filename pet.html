@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roamies: your pet</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#17131f">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<style>
+/* The phone page: the pet live, doing what it is doing on the desktop, and a finger to pet it with. */
+body { background: var(--night); color: var(--moonlit); margin: 0; min-height: 100vh; font-family: var(--f-body); -webkit-tap-highlight-color: transparent; }
+.phone { max-width: 460px; margin: 0 auto; padding: 14px 14px 36px; display: grid; gap: 12px; }
+.top { display: flex; align-items: center; justify-content: space-between; font: 600 13px var(--f-pixel); color: var(--muted); }
+.top b { color: var(--moonlit); letter-spacing: .04em; }
+.stage { position: relative; border-radius: 20px; overflow: hidden; box-shadow: 0 14px 40px #000a; touch-action: none; user-select: none; -webkit-user-select: none; }
+.stage canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; cursor: grab; }
+.bubble { position: absolute; transform: translate(-50%, -100%); background: #fffdf7; color: var(--ink); font: 600 14px var(--f-body); padding: 7px 11px; border-radius: 12px;
+  box-shadow: 0 3px 0 #0003; white-space: nowrap; max-width: 80%; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: opacity .2s; }
+.bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fffdf7; }
+.bubble[hidden] { display: block; opacity: 0; }
+.hint { position: absolute; left: 0; right: 0; top: 12px; text-align: center; font: 600 13px var(--f-pixel); color: #fffdf7cc; pointer-events: none; transition: opacity .6s; text-shadow: 0 1px 0 #0006; }
+.who { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.who b { font-size: 22px; }
+.doing { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+.dot.on { background: var(--good); box-shadow: 0 0 8px var(--good); }
+.meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.m { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 11px; display: grid; gap: 7px; font: 600 12px var(--f-body); color: var(--muted);
+  text-align: left; cursor: pointer; transition: transform .15s, border-color .2s, background .2s; }
+.m:active { transform: scale(.96); }
+.m:hover { border-color: var(--muted); }
+.m b { color: var(--moonlit); font-size: 14px; display: flex; justify-content: space-between; }
+.m small { font-size: 11.5px; color: var(--moonlit); opacity: .75; }
+.m.low { border-color: #ff7a9088; background: #ff7a9014; }
+.hint[hidden] { display: none; }
+.hint.nudge { opacity: 1 !important; animation: nudge .5s 3; }
+@keyframes nudge { 50% { transform: translateY(-4px) scale(1.08); } }
+.bar { height: 6px; border-radius: 99px; background: var(--raised); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; transition: width .8s cubic-bezier(.3, .8, .3, 1); }
+button.act { font: 700 15px var(--f-body); color: var(--ink); border: 0; border-radius: 12px; padding: 10px 14px; cursor: pointer; display: grid; gap: 1px; text-align: center; }
+button.act small { font-weight: 600; font-size: 11px; opacity: .7; }
+.snack { background: var(--sun); }
+.claim { background: var(--mint); width: 100%; }
+button:disabled { opacity: .45; cursor: default; }
+.note { min-height: 18px; text-align: center; font-size: 13px; color: var(--muted); margin: 0; }
+.gone { text-align: center; padding: 60px 10px; display: grid; gap: 10px; }
+.gone b { font-size: 20px; }
+</style>
+</head>
+<body>
+<main class="phone">
+  <div class="top"><b>ROAMIES</b></div>
+  <div class="stage" id="stage"><canvas id="scene" width="360" height="300"></canvas><div class="bubble" id="bubble" hidden></div><div class="hint" id="hint">rub to pet</div></div>
+  <div class="who"><b id="name">…</b><span class="doing"><i class="dot" id="dot"></i><span id="doing">looking…</span></span></div>
+  <div class="meters" id="meters"></div>
+  <div id="claimRow"></div>
+  <p class="note" id="note" aria-live="polite"></p>
+</main>
+
+<script src="js/sprites.js"></script>
+<script src="js/photo-art.js"></script>
+<script>
+// The phone page (docs/cloud-save-plan.md, Part 3), live: while it is open it keeps a socket to the friend server, and
+// for a minute after it opens and after each touch the copy on the desktop says three times a second what its pet is doing (pose, facing, how far along what it stands
+// on, what it says, hearts, snacks). Closed or in the background, the socket is closed and the copy stops. Rubbing the
+// pet with a finger pets it: the first rub of a stroke is one of the day's pats, the rest only hearts.
+// ?api= points it at a friend server on this computer or this home network, for trying it.
+(() => {
+  'use strict';
+  const asked = new URLSearchParams(location.search).get('api');
+  const API = asked && /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(asked) ? asked : 'https://roamies.roamiesapp.workers.dev';
+  const secret = location.hash.slice(1);
+  const $ = (id) => document.getElementById(id);
+  const cv = $('scene'), x = cv.getContext('2d');
+  const W = 360, H = 300, GROUND = { floor: 262, window: 178 }, PX = 5;
+  const COLORS = { food: 'var(--sun)', fun: 'var(--sky)', love: 'var(--pink)' };
+  const DOING = { walk: 'walking about', idle: 'hanging out', sit: 'sitting', sleep: 'asleep', eat: 'eating', air: 'in the air!', drag: 'being carried', happy: 'happy',
+    emote: 'showing off', nag: 'acting up', mope: 'sulking', stretch: 'stretching', ouch: 'ouch', fly: 'flying', prep: 'getting ready' };
+  let view = null, live = null, ws = null, tries = 0, note = '';
+  // Live only when asked: for a minute after the page opens and after every touch, then the pet stands still where it
+  // was until the next touch, and the desktop stops sending.
+  const LOOK_FOR = 60000;
+  let looking = false, lookUntil = 0, tiredToday = false;
+  const pet = { x: .5, up: 0, shown: 0 };          // where it is drawn, easing towards where the desktop says
+  const hearts = [];                                // little hearts floating up
+  let lastHearts = 0, rubbedAt = 0;
+
+  /* ---------- the scene ---------- */
+  const HEART = ['.pp.pp.', 'ppppppp', 'ppppppp', '.ppppp.', '..ppp..', '...p...'];
+  const BALL = ['..ooo..', '.orrro.', 'orrwrro', 'orwwwro', 'orrwrro', '.orrro.', '..ooo..'];
+  const FISH = ['..ooo...o', '.obbbo.oo', 'obwbbbbbo', '.obbbo.oo', '..ooo...o'];
+  function rows(r, cx, cy, s, pal) { for (let j = 0; j < r.length; j++) for (let i = 0; i < r[j].length; i++) { const c = pal[r[j][i]]; if (c) { x.fillStyle = c; x.fillRect(Math.round(cx + (i - r[j].length / 2) * s), Math.round(cy + (j - r.length) * s), s, s); } } }
+  // The wallpaper's own three colors when the desktop sent them (top, middle, bottom: wall-colors.mjs in the app), so
+  // the little desktop looks like the real one without the picture leaving it; a sunset of our own otherwise.
+  const SUNSET = ['#6b5bd6', '#c58fd8', '#ffc6a8'];
+  const darken = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  function wallpaper(dim) {
+    const wall = (view && view.status && view.status.wall) || SUNSET;
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, dim ? darken(wall[0], .3) : wall[0]); g.addColorStop(.5, dim ? darken(wall[1], .3) : wall[1]); g.addColorStop(1, dim ? darken(wall[2], .3) : wall[2]);
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // a few soft hills, the kind of wallpaper a desktop has
+    x.fillStyle = dim ? '#ffffff08' : '#ffffff22';
+    x.beginPath(); x.ellipse(70, 300, 160, 70, 0, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.ellipse(300, 310, 180, 80, 0, 0, Math.PI * 2); x.fill();
+  }
+  function taskbar(dim) {
+    x.fillStyle = dim ? '#120f19' : '#221b2e'; x.fillRect(0, GROUND.floor, W, H - GROUND.floor);
+    x.fillStyle = dim ? '#ffffff10' : '#ffffff26';
+    for (let i = 0; i < 6; i++) x.fillRect(118 + i * 22, GROUND.floor + 12, 14, 14);
+    x.fillStyle = '#ffffff18'; x.fillRect(0, GROUND.floor, W, 2);
+  }
+  function windowTop(dim) {
+    const y = GROUND.window;
+    x.fillStyle = '#00000033'; x.fillRect(14, y + 6, W - 20, H - y);
+    x.fillStyle = dim ? '#3a3248' : '#fffdf7'; x.fillRect(8, y, W - 16, H - y);
+    x.fillStyle = dim ? '#2d2440' : '#f3e3c6'; x.fillRect(8, y, W - 16, 24);
+    for (const [i, c] of ['#ff7a90', '#ffd34d', '#7fd6b0'].entries()) { x.fillStyle = dim ? '#ffffff22' : c; x.beginPath(); x.arc(24 + i * 16, y + 12, 5, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = dim ? '#ffffff10' : '#2a253014';
+    for (let i = 0; i < 4; i++) x.fillRect(28, y + 42 + i * 18, 120 + ((i * 53) % 140), 8);
+  }
+
+  function frame(t) {
+    requestAnimationFrame(frame);
+    const L = live, off = !view || !view.online, where = off ? 'closed' : L ? L.where : 'here';
+    const dim = where === 'hidden' || where === 'closed';
+    const on = L && L.on === 'window' ? 'window' : 'floor';
+    wallpaper(dim);
+    if (on === 'window') { taskbar(dim); windowTop(dim); } else taskbar(dim);
+    const gy = GROUND[on];
+    // ease towards where it is on the desktop
+    const tx = L ? L.x : .5, tup = L ? L.up : 0;
+    pet.x += (tx - pet.x) * .12; pet.up += (tup - pet.up) * .3;
+    const cx = 34 + pet.x * (W - 68), feet = gy - pet.up * PX / 4;
+    if (where !== 'away' && where !== 'town' && view) {
+      // food on the same surface
+      for (const f of (L && L.food) || []) rows(FISH, 34 + f.x * (W - 68), gy - f.up * PX / 4, 3, { o: '#3a6b8f', b: '#8fd3ff', w: '#fff' });
+      for (const f of (L && L.ball) || []) rows(BALL, 34 + f.x * (W - 68), gy - f.up * PX / 4, 3, { o: '#2a2530', r: '#ff5d73', w: '#fffdf7' });
+      let pose = L ? L.pose : 'base';
+      if (L && L.state === 'walk') pose = !looking ? 'base' : Math.floor(t / 110) % 2 ? 'walkA' : 'walkB';
+      if (dim) pose = 'sleep';
+      try { PHOTO_ART.pet(x, view.look, cx, feet, PX, pose, !!(L && L.dir > 0), t / 1000); }
+      catch { PHOTO_ART.pet(x, view.look, cx, feet, PX, 'base', !!(L && L.dir > 0), t / 1000); }
+      if (dim) { x.fillStyle = '#fffdf7aa'; x.font = '700 16px "Pixelify Sans", monospace'; x.fillText('z', cx + 30, feet - 70 + Math.sin(t / 500) * 4); x.fillText('Z', cx + 40, feet - 88 + Math.sin(t / 500 + 1) * 4); }
+      pet.cx = cx; pet.cy = feet - 50;
+    } else {
+      x.fillStyle = '#fffdf7cc'; x.font = '700 18px "Bricolage Grotesque", sans-serif'; x.textAlign = 'center';
+      x.fillText(where === 'town' ? 'Out in the Town with friends' : 'Out visiting a friend', W / 2, 130); x.textAlign = 'left';
+      pet.cx = null;
+    }
+    // hearts the desktop made (a mouse pat there, or ours arriving) and the ones our finger made
+    if (L && L.hearts > lastHearts && Date.now() - rubbedAt > 900 && pet.cx != null) for (let i = lastHearts; i < L.hearts; i++) puff(1);
+    lastHearts = L ? L.hearts : 0;
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const h = hearts[i]; h.age += 1 / 60; h.x += h.vx; h.y += h.vy; h.vy *= .985;
+      if (h.age > 1.4) { hearts.splice(i, 1); continue; }
+      x.globalAlpha = Math.max(0, 1 - h.age / 1.4); rows(HEART, h.x, h.y, 3, { p: '#ff7a90' }); x.globalAlpha = 1;
+    }
+    // the speech bubble over it
+    const b = $('bubble');
+    if (L && L.say && looking && pet.cx != null && !dim) { if (b.textContent !== L.say) b.textContent = L.say; b.hidden = false; 
+      // (Kept inside the picture: over the pet, unless that would cut it off.)
+      const wide = $('stage').clientWidth, half = b.offsetWidth / 2 + 8;
+      b.style.left = Math.max(half, Math.min(wide - half, pet.cx / W * wide)) + 'px'; b.style.top = ((feet - 96) / H * 100) + '%'; }
+    else b.hidden = true;
+    $('hint').hidden = !b.hidden;
+    const h = $('hint'), want = !view || !view.online ? '' : tiredToday ? 'back live tomorrow' : !looking ? 'tap to look in' : 'rub to pet';
+    if (h.textContent !== want) { h.textContent = want; h.style.opacity = ''; }
+  }
+  function puff(n, px, py) {
+    for (let i = 0; i < n; i++) hearts.push({ x: (px != null ? px : pet.cx) + (Math.random() - .5) * 40, y: (py != null ? py : pet.cy) + (Math.random() - .5) * 16, vx: (Math.random() - .5) * .8, vy: -1.2 - Math.random(), age: 0 });
+  }
+
+  /* ---------- rubbing ---------- */
+  let down = null;
+  const at = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); down = { ...at(e), rub: 0, strokes: 0, start: Date.now() }; });
+  cv.addEventListener('pointermove', (e) => {
+    if (!down || pet.cx == null || !view || !view.online) return;
+    const p = at(e), near = Math.hypot(p.x - pet.cx, p.y - pet.cy) < 90;
+    if (near) down.rub += Math.hypot(p.x - down.x, p.y - down.y);
+    down.x = p.x; down.y = p.y;
+    if (down.rub > 120) { down.rub = 0; stroke(p); }
+  });
+  const up = (e) => {
+    if (down && Date.now() - down.start < 250 && pet.cx != null && view && view.online) { const p = at(e); if (Math.hypot(p.x - pet.cx, p.y - pet.cy) < 70) stroke(p); }   // a tap on it: a boop
+    down = null;
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { down = null; });
+  function stroke(p) {
+    rubbedAt = Date.now(); puff(3, p.x, p.y - 10);
+    if (navigator.vibrate) navigator.vibrate(12);
+    $('hint').style.opacity = 0;
+    // The first stroke of a touch is a real pat while there are any left today; the rest are only hearts.
+    const pat = down && !down.strokes && view.left.pat > 0;
+    if (down) down.strokes++;
+    say({ type: 'act', act: pat ? 'pat' : 'rub' });
+  }
+
+  /* ---------- the panel ---------- */
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function panel() {
+    if (!view) return;
+    const s = view.status, L = live;
+    $('name').textContent = view.name;
+    $('dot').className = 'dot' + (view.online ? ' on' : '');
+    $('doing').textContent = !view.online ? (view.seen ? 'Roamies is closed · seen ' + new Date(view.seen).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'Roamies is closed')
+      : L && L.where === 'hidden' ? 'napping, put away' : L && (L.where === 'away' || L.where === 'town') ? 'out' : !looking ? 'on your desktop' : 'on your desktop · ' + ((L && DOING[L.state]) || 'hanging out');
+    // Each meter is what fills it: tap Food for a snack, Fun for a ball; Love is filled with a finger.
+    const m = $('meters'); m.textContent = '';
+    for (const [k, act, does] of [['food', 'snack', 'drop a snack'], ['fun', 'ball', 'throw a ball'], ['love', null, 'rub the pet']]) {
+      const v = s ? s.care[k] : 0, box = el('button', 'm' + (s && s.need === k ? ' low' : '')), head = el('b'), bar = el('div', 'bar'), fill = el('i');
+      box.type = 'button';
+      head.append(k[0].toUpperCase() + k.slice(1), el('span', null, v + '%'));
+      fill.style.width = v + '%'; fill.style.background = COLORS[k]; bar.append(fill);
+      const left = act ? view.left[act] : null;
+      box.append(head, bar, el('small', null, act ? (left ? `${does} · ${left} left` : 'no more today') : `${does} ♥`));
+      if (act) { box.disabled = !left; box.addEventListener('click', () => { box.disabled = true; say({ type: 'act', act, day: localDay() }); }); }
+      else box.addEventListener('click', () => { const h = $('hint'); h.classList.remove('nudge'); void h.offsetWidth; h.classList.add('nudge'); });
+      m.append(box);
+    }
+    const c = $('claimRow'); c.textContent = '';
+    // (Claimed is about the day the desktop last said; a claim from here while it is closed is kept in claimDay.)
+    const today = localDay(), goes = s && (s.day === today || (s.claimed && s.day === localDay(new Date(Date.now() - 864e5))));
+    if (s && !(s.claimed && s.day === today) && view.claimDay !== today) {
+      const b = el('button', 'act claim'); b.type = 'button';
+      b.append(el('span', null, `Claim today's reward` + (goes ? ` · day ${s.streak + 1}` : '')), el('small', null, view.online ? 'the coins land on your desktop now' : 'the coins land when Roamies is next open'));
+      b.addEventListener('click', () => { b.disabled = true; say({ type: 'act', act: 'claim', day: localDay() }); });
+      c.append(b);
+    }
+    $('note').textContent = note;
+  }
+
+  /* ---------- looking ---------- */
+  function look() {
+    if (tiredToday) return;
+    lookUntil = Date.now() + LOOK_FOR;
+    if (!looking || Date.now() - askedAt > 20000) { const still = looking; looking = true; askedAt = Date.now(); say({ type: 'look', on: true }); if (!still) panel(); }
+  }
+  setInterval(() => { if (looking && Date.now() > lookUntil) { looking = false; say({ type: 'look', on: false }); panel(); } }, 1000);
+  document.addEventListener('pointerdown', look, true);
+
+  /* ---------- the socket ---------- */
+  let over = false;      // the link opens nothing (any more): no trying again
+  let askedAt = 0;       // when the friend server last heard that we are looking (it stops by itself after 75 s)
+  // The friend server drops a line that has said nothing for a while; this is answered without waking it.
+  setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 30000);
+  function say(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+  function connect() {
+    if (ws || over || document.visibilityState !== 'visible') return;
+    const s = new WebSocket(API.replace(/^http/, 'ws'));
+    ws = s;
+    s.onopen = () => { if (!looking) { looking = true; lookUntil = Date.now() + LOOK_FOR; } s.send(JSON.stringify({ type: 'watch', secret, look: true })); askedAt = Date.now(); };
+    s.onmessage = (e) => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.type === 'view') { tries = 0; view = m; if (!view.online) live = null; tiredToday = !!m.tired; if (m.tired) looking = false; panel(); }
+      else if (m.type === 'tired') { tiredToday = true; looking = false; panel(); }
+      else if (m.type === 'live') live = m;
+      else if (m.type === 'nolink') { over = true; gone(); }
+      else if (m.type === 'full') { over = true; gone('Too many of these pages are open', 'Close one of the others, then open this one again.'); }
+      else if (m.type === 'acted') {
+        if (m.name) { view = { ...view, ...m }; delete view.type; delete view.code; }
+        note = m.code === 429 && m.act !== 'rub' ? 'That is all for today. More tomorrow.'
+          : m.sent === 'later' ? `${view.name} gets it next time Roamies is open`
+          : m.act === 'snack' && m.sent === 'now' ? 'A snack dropped on your desktop' : m.act === 'ball' && m.sent === 'now' ? 'A ball bounced onto your desktop' : m.act === 'claim' && m.sent === 'now' ? 'Claimed. The streak goes on.' : note;
+        panel();
+      }
+    };
+    s.onclose = () => { if (ws === s) ws = null; if (!over && document.visibilityState === 'visible' && tries++ < 6) setTimeout(connect, 1500 * tries); };
+  }
+  function gone(title = "This link doesn't open a pet", line = 'It may be an old one. In Roamies, open Settings and look for your phone page.') {
+    const app = document.querySelector('.phone'); app.textContent = '';
+    const g = el('div', 'gone'); g.append(el('b', null, title), el('span', null, line));
+    app.append(g);
+  }
+  // In the background, nobody is watching: the socket closes, and the copy stops sending.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tries = 0; connect(); } else if (ws) { const s = ws; ws = null; s.close(); } });
+
+  if (!/^[A-Za-z0-9_-]{24,64}$/.test(secret)) return gone();
+  connect();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
